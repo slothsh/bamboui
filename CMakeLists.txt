@@ -795,6 +795,11 @@ else()
     target_compile_options(bamboo PRIVATE -Wall -Wextra -Wno-unused-parameter)
 endif()
 
+option(BAMBOO_BUILD_DEVELOPER_TARGETS
+       "Build BamboUI examples, devtools and tests (turn off when consuming as a subproject)"
+       ON)
+if(BAMBOO_BUILD_DEVELOPER_TARGETS)
+
 # ── Examples ────────────────────────────────────────────────────────────────
 # Every file is app code: main.cpp describes the window and the theme, view.cpp
 # is the frame around the cards, and each card is its own translation unit.
@@ -1068,6 +1073,8 @@ endforeach()
 add_executable(bamboo_anim_css2json tools/anim_css2json.cpp)
 target_link_libraries(bamboo_anim_css2json PRIVATE bamboo)
 
+endif() # BAMBOO_BUILD_DEVELOPER_TARGETS
+
 # ── Tree-sitter runtime + C++ grammar (ported from InnertaEngine) ──────────
 set(BAMBOO_TREESITTER_ROOT "" CACHE PATH
     "Directory containing tree-sitter/ and tree-sitter-cpp/")
@@ -1165,6 +1172,8 @@ if(OpenSSL_FOUND)
         target_compile_definitions(bamboo PRIVATE BAMBOO_HAVE_OPENSSL=1)
     endif()
 endif()
+
+if(BAMBOO_BUILD_DEVELOPER_TARGETS)
 
 # ── Layout system example ──────────────────────────────────────────────────
 set(BAMBOO_LAYOUT_SYSTEM_APP_SOURCES
@@ -1633,6 +1642,8 @@ target_compile_definitions(bamboo_native_surface_example PRIVATE
 add_dependencies(bamboo_native_surface_example bamboo_native_surface_example_plugin)
 
 bamboo_app_metadata_finalize_install_user()
+
+endif() # BAMBOO_BUILD_DEVELOPER_TARGETS
 
 # ── Windows GUI subsystem for windowed apps ────────────────────────────────
 # Without this, launching any example from Explorer/double-click opens an

@@ -24,7 +24,9 @@
 # the manifest JSON is embedded verbatim and paired with the component's C entry
 # point, so adding a component needs no edit to the core or to this file.
 function(bamboo_scan_components out_sources out_table)
-    file(GLOB manifests CONFIGURE_DEPENDS "${CMAKE_SOURCE_DIR}/components/*/data/component.json")
+    get_filename_component(_bamboo_source_dir "${CMAKE_CURRENT_FUNCTION_LIST_DIR}/.." ABSOLUTE)
+
+    file(GLOB manifests CONFIGURE_DEPENDS "${_bamboo_source_dir}/components/*/data/component.json")
 
     set(component_sources "")
     set(declarations "")
