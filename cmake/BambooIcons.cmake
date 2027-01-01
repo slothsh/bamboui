@@ -72,6 +72,8 @@ function(bamboo_icon_name input out)
 endfunction()
 
 function(bamboo_generate_icon_imports root out_dir)
+    get_filename_component(_bamboo_source_dir "${CMAKE_CURRENT_FUNCTION_LIST_DIR}/.." ABSOLUTE)
+
     # Regenerate from scratch so renamed/removed packages do not leave stale
     # headers behind in the build tree.
     file(REMOVE_RECURSE "${out_dir}/node_modules")
@@ -195,7 +197,7 @@ function(bamboo_generate_icon_imports root out_dir)
             string(REPLACE "\"" "\\\"" alias_escaped "${alias}")
             # Generated handles point at their own asset. The runtime uses it to
             # read one file instead of scanning every package in node_modules.
-            file(RELATIVE_PATH icon_source_rel "${CMAKE_SOURCE_DIR}" "${icon_source}")
+            file(RELATIVE_PATH icon_source_rel "${_bamboo_source_dir}" "${icon_source}")
             if(icon_source_rel MATCHES "^\\.\\.")
                 set(icon_source_rel "${icon_source}")
             endif()

@@ -80,8 +80,10 @@ endif()
 # the window was running, and the module is rejected instead of swapping into a
 # broken layout.
 function(bamboo_hot_abi)
+    get_filename_component(_bamboo_source_dir "${CMAKE_CURRENT_FUNCTION_LIST_DIR}/.." ABSOLUTE)
+
     file(GLOB_RECURSE headers CONFIGURE_DEPENDS
-        "${CMAKE_SOURCE_DIR}/include/bamboo/*.hpp")
+        "${_bamboo_source_dir}/include/bamboo/*.hpp")
     set(blob "")
     foreach(header IN LISTS headers)
         file(READ "${header}" text)
@@ -100,6 +102,8 @@ function(bamboo_hot_abi)
 endfunction()
 
 function(bamboo_hot_enable target)
+    get_filename_component(_bamboo_source_dir "${CMAKE_CURRENT_FUNCTION_LIST_DIR}/.." ABSOLUTE)
+
     if(NOT BAMBOO_HOT)
         return()
     endif()
@@ -188,7 +192,7 @@ BAMBOO_MODULE_EXPORT ::bamboo::Element bamboo_module_build(::bamboo::Ui& ui) {
     target_link_libraries(${HOT_MODULE_NAME} PRIVATE bamboo)
     target_include_directories(${HOT_MODULE_NAME} PRIVATE
         "${BAMBOO_GENERATED_DIR}"
-        "${CMAKE_SOURCE_DIR}/src")
+        "${_bamboo_source_dir}/src")
     # The module is loaded with RTLD_LOCAL, so its symbols cannot interpose on
     # the host whatever their visibility — and the in-process compiler links
     # against it to resolve exactly the inline instantiations a save needs
@@ -228,13 +232,13 @@ BAMBOO_MODULE_EXPORT ::bamboo::Element bamboo_module_build(::bamboo::Ui& ui) {
     # ── Host side: what the core needs to rebuild and load the module ───────
     set(watch_roots "")
     foreach(source IN LISTS HOT_VIEW_SOURCES)
-        get_filename_component(dir "${source}" ABSOLUTE BASE_DIR "${CMAKE_SOURCE_DIR}")
+        get_filename_component(dir "${source}" ABSOLUTE BASE_DIR "${_bamboo_source_dir}")
         get_filename_component(dir "${dir}" DIRECTORY)
         list(APPEND watch_roots "${dir}")
     endforeach()
     list(APPEND watch_roots
-        "${CMAKE_SOURCE_DIR}/include/bamboo"
-        "${CMAKE_SOURCE_DIR}/components")
+        "${_bamboo_source_dir}/include/bamboo"
+        "${_bamboo_source_dir}/components")
     list(REMOVE_DUPLICATES watch_roots)
 
     set(watch_list "")
@@ -258,15 +262,15 @@ BAMBOO_MODULE_EXPORT ::bamboo::Element bamboo_module_build(::bamboo::Ui& ui) {
     set(hot_sources "")
     set(hot_includes "")
     foreach(source IN LISTS HOT_VIEW_SOURCES)
-        get_filename_component(absolute "${source}" ABSOLUTE BASE_DIR "${CMAKE_SOURCE_DIR}")
+        get_filename_component(absolute "${source}" ABSOLUTE BASE_DIR "${_bamboo_source_dir}")
         string(APPEND hot_sources "        R\"BAMBOO(${absolute})BAMBOO\",\n")
         get_filename_component(directory "${absolute}" DIRECTORY)
         list(APPEND hot_includes "${directory}")
     endforeach()
     list(APPEND hot_includes
-        "${CMAKE_SOURCE_DIR}/include"
+        "${_bamboo_source_dir}/include"
         "${BAMBOO_GENERATED_DIR}"
-        "${CMAKE_SOURCE_DIR}/src")
+        "${_bamboo_source_dir}/src")
     get_target_property(hot_target_includes ${HOT_MODULE_NAME} INCLUDE_DIRECTORIES)
     if(hot_target_includes)
         foreach(directory IN LISTS hot_target_includes)

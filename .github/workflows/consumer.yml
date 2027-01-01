@@ -1,0 +1,70 @@
+name: consumer
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  fetchcontent:
+    name: Consume via FetchContent
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Install system dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends \
+            build-essential cmake ninja-build pkg-config \
+            libglfw3-dev libharfbuzz-dev libfreetype-dev libicu-dev \
+            libwebp-dev libtiff-dev libglib2.0-dev \
+            libx11-dev libxext-dev libxrandr-dev libxinerama-dev \
+            libxcursor-dev libxi-dev libxxf86vm-dev \
+            libwayland-dev libxkbcommon-dev \
+            libgl1-mesa-dev libegl1-mesa-dev \
+            libvulkan1 mesa-vulkan-drivers vulkan-tools
+
+      - name: Cache Dawn (Linux prebuilt)
+        uses: actions/cache@v4
+        with:
+          path: third_party/dawn
+          key: dawn-linux-${{ hashFiles('cmake/Dependencies.cmake') }}
+
+      - name: Write consumer project
+        run: |
+          mkdir -p consumer
+          cat > consumer/CMakeLists.txt <<'CMAKE'
+          cmake_minimum_required(VERSION 3.25)
+          project(bamboui_consumer LANGUAGES CXX)
+
+          include(FetchContent)
+          FetchContent_Declare(bamboui SOURCE_DIR "${BAMBOO_SOURCE_DIR}")
+          FetchContent_MakeAvailable(bamboui)
+
+          add_executable(consumer main.cpp)
+          target_link_libraries(consumer PRIVATE BambooUI::bamboo)
+          CMAKE
+          cat > consumer/main.cpp <<'CPP'
+          int main() { return 0; }
+          CPP
+
+      - name: Configure consumer (developer targets off)
+        run: |
+          cmake -S consumer -B consumer/build -G Ninja \
+            -DCMAKE_BUILD_TYPE=Release \
+            -DBAMBOO_SOURCE_DIR="${GITHUB_WORKSPACE}" \
+            -DBAMBOO_BUILD_DEVELOPER_TARGETS=OFF \
+            -DBAMBOO_DAWN_MODE=download
+
+      - name: Build consumer
+        run: cmake --build consumer/build --parallel "$(nproc)"
+
+      - name: Verify examples/tests were not built
+        run: |
+          if cmake --build consumer/build --target help | grep -q bamboo_icon_probe_example; then
+            echo "developer targets leaked into consumer build"
+            exit 1
+          fi

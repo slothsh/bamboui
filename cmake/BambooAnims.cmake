@@ -25,9 +25,11 @@
 # Editing or adding a clip regenerates the table; a duplicate id or a missing
 # "id"/"schema" fails the configure with the offending path.
 function(bamboo_scan_anims out_table)
+    get_filename_component(_bamboo_source_dir "${CMAKE_CURRENT_FUNCTION_LIST_DIR}/.." ABSOLUTE)
+
     file(GLOB clips CONFIGURE_DEPENDS
-        "${CMAKE_SOURCE_DIR}/animations/*/*.json"
-        "${CMAKE_SOURCE_DIR}/animations/*/*/*.json")
+        "${_bamboo_source_dir}/animations/*/*.json"
+        "${_bamboo_source_dir}/animations/*/*/*.json")
 
     set(entries "")
     set(seen "")
@@ -114,7 +116,7 @@ function(bamboo_scan_anims out_table)
         endif()
         list(APPEND seen "${id}")
 
-        file(RELATIVE_PATH relative "${CMAKE_SOURCE_DIR}" "${clip}")
+        file(RELATIVE_PATH relative "${_bamboo_source_dir}" "${clip}")
         set(delimiter "BAMBOO_ANIM_${index}")
         string(APPEND entries
             "    {\"${relative}\", R\"${delimiter}(${raw})${delimiter}\"},\n")

@@ -21,16 +21,18 @@
 # generated translation unit, so a missing/broken file fails configure with
 # its path instead of failing at runtime.
 function(bamboo_scan_shader_assets out_source)
+    get_filename_component(_bamboo_source_dir "${CMAKE_CURRENT_FUNCTION_LIST_DIR}/.." ABSOLUTE)
+
     set(surface_jsons "")
-    file(GLOB surface_jsons CONFIGURE_DEPENDS "${CMAKE_SOURCE_DIR}/shaders/surfaces/*.json")
+    file(GLOB surface_jsons CONFIGURE_DEPENDS "${_bamboo_source_dir}/shaders/surfaces/*.json")
     list(SORT surface_jsons)
 
     set(effect_jsons "")
-    file(GLOB effect_jsons CONFIGURE_DEPENDS "${CMAKE_SOURCE_DIR}/shaders/effects/*/effect.json")
+    file(GLOB effect_jsons CONFIGURE_DEPENDS "${_bamboo_source_dir}/shaders/effects/*/effect.json")
     list(SORT effect_jsons)
 
     set(scene_jsons "")
-    file(GLOB scene_jsons CONFIGURE_DEPENDS "${CMAKE_SOURCE_DIR}/scenes/*.json")
+    file(GLOB scene_jsons CONFIGURE_DEPENDS "${_bamboo_source_dir}/scenes/*.json")
     list(SORT scene_jsons)
 
     set(index 0)
@@ -371,7 +373,7 @@ function(bamboo_scan_shader_assets out_source)
         set(_uniforms_ok TRUE)
         _bamboo_validate_uniforms("${raw}" "${manifest}" _uniforms_ok)
 
-        file(RELATIVE_PATH rel_manifest "${CMAKE_SOURCE_DIR}" "${manifest}")
+        file(RELATIVE_PATH rel_manifest "${_bamboo_source_dir}" "${manifest}")
         string(APPEND surface_entries
             "    {\"${rel_manifest}\", R\"BAMBOO_A${index}(${raw})BAMBOO_A${index}\",\n"
             "     R\"BAMBOO_B${index}(${wgsl})BAMBOO_B${index}\"},\n")
@@ -431,14 +433,14 @@ function(bamboo_scan_shader_assets out_source)
             if(_fp EQUAL -1)
                 message(FATAL_ERROR "post effect '${manifest}': '${_shader}' does not define fn ${_f}(")
             endif()
-            file(RELATIVE_PATH rel_pass "${CMAKE_SOURCE_DIR}" "${_shader_path}")
+            file(RELATIVE_PATH rel_pass "${_bamboo_source_dir}" "${_shader_path}")
             string(APPEND _passes_cpp
                 "    {\"${rel_pass}\", R\"BAMBOO_P${pass_index}(${_pass_wgsl})BAMBOO_P${pass_index}\"},\n")
             math(EXPR pass_index "${pass_index} + 1")
         endforeach()
         set(_uniforms_ok TRUE)
         _bamboo_validate_uniforms("${raw}" "${manifest}" _uniforms_ok)
-        file(RELATIVE_PATH rel_manifest "${CMAKE_SOURCE_DIR}" "${manifest}")
+        file(RELATIVE_PATH rel_manifest "${_bamboo_source_dir}" "${manifest}")
         string(APPEND effect_entries
             "    constexpr EmbeddedFile kEffectPasses${effect_index}[] = {\n${_passes_cpp}    };\n")
         string(APPEND effect_entries
@@ -525,7 +527,7 @@ function(bamboo_scan_shader_assets out_source)
             message(FATAL_ERROR "scene '${manifest}': duplicate id '${name}'")
         endif()
         list(APPEND seen_scenes "${name}")
-        file(RELATIVE_PATH rel_manifest "${CMAKE_SOURCE_DIR}" "${manifest}")
+        file(RELATIVE_PATH rel_manifest "${_bamboo_source_dir}" "${manifest}")
         string(APPEND scene_entries
             "    {\"${rel_manifest}\", R\"BAMBOO_S${scene_index}(${raw})BAMBOO_S${scene_index}\"},\n")
         math(EXPR scene_index "${scene_index} + 1")
@@ -533,7 +535,7 @@ function(bamboo_scan_shader_assets out_source)
 
     # ── canvas presets ─────────────────────────────────────────────────────
     set(canvas_jsons "")
-    file(GLOB canvas_jsons CONFIGURE_DEPENDS "${CMAKE_SOURCE_DIR}/canvas/*.json")
+    file(GLOB canvas_jsons CONFIGURE_DEPENDS "${_bamboo_source_dir}/canvas/*.json")
     list(SORT canvas_jsons)
     set(canvas_entries "")
     set(canvas_index 0)
@@ -572,25 +574,25 @@ function(bamboo_scan_shader_assets out_source)
             message(FATAL_ERROR "canvas preset '${manifest}': duplicate id '${name}'")
         endif()
         list(APPEND seen_canvases "${name}")
-        file(RELATIVE_PATH rel_manifest "${CMAKE_SOURCE_DIR}" "${manifest}")
+        file(RELATIVE_PATH rel_manifest "${_bamboo_source_dir}" "${manifest}")
         string(APPEND canvas_entries
             "    {\"${rel_manifest}\", R\"BAMBOO_C${canvas_index}(${raw})BAMBOO_C${canvas_index}\"},\n")
         math(EXPR canvas_index "${canvas_index} + 1")
     endforeach()
 
     # Built-in WGSL modules.
-    set(scene3d_wgsl "${CMAKE_SOURCE_DIR}/shaders/scene3d/scene3d.wgsl")
-    set(surface_wgsl "${CMAKE_SOURCE_DIR}/shaders/surface.wgsl")
-    set(instanced_shapes_wgsl "${CMAKE_SOURCE_DIR}/shaders/instanced_shapes.wgsl")
+    set(scene3d_wgsl "${_bamboo_source_dir}/shaders/scene3d/scene3d.wgsl")
+    set(surface_wgsl "${_bamboo_source_dir}/shaders/surface.wgsl")
+    set(instanced_shapes_wgsl "${_bamboo_source_dir}/shaders/instanced_shapes.wgsl")
     if(NOT EXISTS "${scene3d_wgsl}" OR NOT EXISTS "${surface_wgsl}" OR NOT EXISTS "${instanced_shapes_wgsl}")
         message(FATAL_ERROR "built-in WGSL shaders are missing (shaders/scene3d/scene3d.wgsl, shaders/surface.wgsl, shaders/instanced_shapes.wgsl)")
     endif()
     set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS
         "${scene3d_wgsl}" "${surface_wgsl}" "${instanced_shapes_wgsl}"
-        "${CMAKE_SOURCE_DIR}/shaders/surfaces"
-        "${CMAKE_SOURCE_DIR}/shaders/effects"
-        "${CMAKE_SOURCE_DIR}/scenes"
-        "${CMAKE_SOURCE_DIR}/canvas")
+        "${_bamboo_source_dir}/shaders/surfaces"
+        "${_bamboo_source_dir}/shaders/effects"
+        "${_bamboo_source_dir}/scenes"
+        "${_bamboo_source_dir}/canvas")
     file(READ "${scene3d_wgsl}" scene3d_src)
     file(READ "${surface_wgsl}" surface_src)
     file(READ "${instanced_shapes_wgsl}" instanced_shapes_src)
