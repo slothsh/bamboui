@@ -573,13 +573,13 @@ struct AppState final : Ui {
     // libbamboo does not link libX11 (the vendored GLFW dlopens it
     // RTLD_LOCAL), so plain RTLD_DEFAULT lookups for Xlib symbols miss.
     // Open the library on first use and resolve from its handle instead.
-    static const void* x11_symbol(const char* name) {
+    static void* x11_symbol(const char* name) {
         static void* handle = [] {
             void* h = dlopen("libX11.so.6", RTLD_NOW | RTLD_GLOBAL);
             if (!h) h = dlopen("libX11.so", RTLD_NOW | RTLD_GLOBAL);
             return h;
         }();
-        const void* fn = handle ? dlsym(handle, name) : nullptr;
+        void* fn = handle ? dlsym(handle, name) : nullptr;
         return fn ? fn : dlsym(RTLD_DEFAULT, name);
     }
 
